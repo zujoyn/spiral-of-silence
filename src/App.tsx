@@ -1,113 +1,191 @@
-import SpiralMark from './components/SpiralMark'
-import StageSection from './components/StageSection'
-import PartsSection from './components/PartsSection'
-import VideoSection from './components/VideoSection'
-import SpiralChart from './components/SpiralChart'
-import StanceSection from './components/StanceSection'
-import BoundarySection from './components/BoundarySection'
-
-function Hero() {
-  return (
-    <header className="hero">
-      <div className="wrap">
-        <div className="hero-grid">
-          <div>
-            <div className="eyebrow">传播学 · 舆论学 · 1974</div>
-            <h1>
-              沉默的
-              <br />
-              螺旋
-            </h1>
-            <span className="en">The Spiral of Silence</span>
-
-            <p className="q">
-              你明明不同意，
-              <br />
-              为什么最后没有开口？
-            </p>
-
-            <div className="meta">
-              <div>
-                <b>伊丽莎白·诺埃尔-诺依曼</b>
-                提出者
-              </div>
-              <div>
-                <b>1974</b>
-                论文发表
-              </div>
-              <div>
-                <b>20 人</b>
-                可交互模型
-              </div>
-            </div>
-          </div>
-
-          <figure className="hero-figure">
-            <SpiralMark />
-            <figcaption>
-              外层的人还在说话，越往里越安静。螺旋不是因为谁被禁止发言，
-              而是因为每一圈的人都比外圈多了一点点「说了也没用」的判断。
-            </figcaption>
-          </figure>
-        </div>
-      </div>
-      <div className="scroll-hint">向下 · 走进现场</div>
-    </header>
-  )
-}
-
-function Footer() {
-  return (
-    <footer>
-      <div className="wrap">
-        <div className="foot-grid">
-          <div>
-            <h4>References</h4>
-            <ol>
-              <li>
-                Noelle-Neumann, E. (1974). The Spiral of Silence: A Theory of Public Opinion.{' '}
-                <i>Journal of Communication</i>, 24(2), 43–51.
-              </li>
-              <li>
-                Noelle-Neumann, E. (1984). <i>The Spiral of Silence: Public Opinion — Our Social Skin</i>.
-                Chicago: University of Chicago Press.
-              </li>
-              <li>刘海龙.《大众传播理论：范式与流派》. 北京：中国人民大学出版社，2008.</li>
-              <li>关于「沉默的双螺旋」的讨论，参见高宪春的相关研究。</li>
-            </ol>
-          </div>
-          <div>
-            <h4>About</h4>
-            <ul style={{ listStyle: 'none', paddingLeft: 0 }}>
-              <li>融合新闻学 · 作业 3 · Vibe coding 交互式页面</li>
-              <li>技术栈：React + TypeScript + Vite + Three.js</li>
-              <li>3D 场景为教学示意，人物为程序生成的抽象模型</li>
-              <li>短片由 Hyperframes 生成，随页面一同交付</li>
-            </ul>
-          </div>
-        </div>
-
-        <div className="foot-note">
-          页面里的二十个人、他们的立场和门槛，都是程序按固定种子生成的，不是你也不是我。
-          模型只保留了一条因果链：感知气候 → 判断风险 → 决定说或不说 → 改变气候。
-          真实舆论远比这复杂，但这一条，值得亲手拖一遍。
-        </div>
-      </div>
-    </footer>
-  )
-}
+import { useCallback, useEffect, useRef, useState } from 'react'
+import Stage from './scene/Stage'
+import { ChapterRail, ChapterStatus, Header, Loading } from './components/Shell'
+import Explorer from './components/Explorer'
+import {
+  ClimateChapter,
+  FilmChapter,
+  Footer,
+  IntroChapter,
+  LimitChapter,
+  PartsChapter,
+  TightenChapter,
+  VoiceChapter,
+  YouChapter,
+} from './components/Chapters'
+import { CHAPTERS, clamp, type ViewName } from './live'
 
 export default function App() {
+  const live = useRef({ scrollT: 0, chapter: 0, progress: 0 })
+  const sectionRefs = useRef<(HTMLElement | null)[]>([])
+  const barRef = useRef<HTMLDivElement>(null)
+  const layersRef = useRef<HTMLDivElement>(null)
+
+  const [chapter, setChapter] = useState(0)
+  const [ready, setReady] = useState(false)
+  const [climate, setClimate] = useState(0.62)
+  const [selected, setSelected] = useState<number | null>(null)
+  const [part, setPart] = useState<string | null>(null)
+  const [exploring, setExploring] = useState(false)
+  const [view, setView] = useState<ViewName>('overall')
+  const [showThreshold, setShowThreshold] = useState(false)
+  const [autoRotate, setAutoRotate] = useState(false)
+
+  /* ---------------- 滚动 → 章节 + 进度 ---------------- */
+  useEffect(() => {
+    let raf = 0
+    const read = () => {
+      raf = 0
+      const probe = window.scrollY + window.innerHeight * 0.42
+      let idx = 0
+      for (let i = 0; i < sectionRefs.current.length; i++) {
+        const el = sectionRefs.current[i]
+        if (!el) continue
+        if (el.offsetTop <= probe) idx = i
+      }
+      const el = sectionRefs.current[idx]
+      const h = el?.offsetHeight || window.innerHeight
+      const progress = el ? clamp((probe - el.offsetTop) / h, 0, 1) : 0
+
+      live.current.scrollT = idx + progress
+      live.current.chapter = idx
+      live.current.progress = progress
+
+      if (barRef.current) {
+        const total = document.documentElement.scrollHeight - window.innerHeight
+        barRef.current.style.width = `${total > 0 ? (window.scrollY / total) * 100 : 0}%`
+      }
+
+      // 页脚升上来时，把最后一幕的文字层淡掉，免得文字被切一半
+      if (layersRef.current) {
+        const foot = document.querySelector('footer')
+        if (foot) {
+          const ft = foot.getBoundingClientRect().top
+          const fade = clamp((window.innerHeight - ft) / (window.innerHeight * 0.42), 0, 1)
+          layersRef.current.style.opacity = String(1 - fade)
+        }
+      }
+      setChapter((c) => (c === idx ? c : idx))
+    }
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(read)
+    }
+    read()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+      if (raf) cancelAnimationFrame(raf)
+    }
+  }, [])
+
+  /* ---------------- 自由观场：锁滚动 + Esc ---------------- */
+  useEffect(() => {
+    document.body.classList.toggle('is-exploring', exploring)
+    document.body.style.overflow = exploring ? 'hidden' : ''
+    if (!exploring) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setExploring(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [exploring])
+
+  const openExplorer = useCallback(() => {
+    setExploring(true)
+    setView('overall')
+  }, [])
+
+  const interactive = exploring || chapter === 1
+
   return (
     <>
-      <Hero />
-      <StageSection />
-      <PartsSection />
-      <VideoSection />
-      <SpiralChart />
-      <StanceSection />
-      <BoundarySection />
+      <div className="backdrop" aria-hidden="true">
+        <div className="horizon" />
+        <div className="vignette" />
+        <div className="grain" />
+      </div>
+
+      <Stage
+        live={live}
+        climate={climate}
+        selected={selected}
+        onSelect={setSelected}
+        exploring={exploring}
+        interactive={interactive}
+        view={view}
+        showThreshold={showThreshold}
+        autoRotate={autoRotate}
+        onReady={() => setReady(true)}
+        onPart={setPart}
+        activePart={part}
+      />
+
+      <div id="reading-progress" ref={barRef} />
+      <Header active={chapter} onExplore={openExplorer} />
+      <ChapterRail active={chapter} />
+      <ChapterStatus active={chapter} />
+
+      <div className="layers" ref={layersRef}>
+        <div className={`layer${chapter === 0 ? ' is-active' : ''}`}>
+          <IntroChapter />
+        </div>
+        <div className={`layer${chapter === 1 ? ' is-active' : ''}`}>
+          <ClimateChapter climate={climate} setClimate={setClimate} selected={selected} onSelect={setSelected} />
+        </div>
+        <div className={`layer${chapter === 2 ? ' is-active' : ''}`}>
+          <TightenChapter />
+        </div>
+        <div className={`layer${chapter === 3 ? ' is-active' : ''}`}>
+          <PartsChapter part={part} onPart={setPart} />
+        </div>
+        <div className={`layer${chapter === 4 ? ' is-active' : ''}`}>
+          <FilmChapter />
+        </div>
+        <div className={`layer${chapter === 5 ? ' is-active' : ''}`}>
+          <VoiceChapter />
+        </div>
+        <div className={`layer${chapter === 6 ? ' is-active' : ''}`}>
+          <YouChapter />
+        </div>
+        <div className={`layer${chapter === 7 ? ' is-active' : ''}`}>
+          <LimitChapter />
+        </div>
+      </div>
+
+      <main>
+        {CHAPTERS.map((c, i) => (
+          <section
+            key={c.id}
+            id={c.id}
+            className="story"
+            ref={(el) => {
+              sectionRefs.current[i] = el
+            }}
+          />
+        ))}
+      </main>
+
       <Footer />
+
+      <Loading ready={ready} />
+
+      {exploring && (
+        <Explorer
+          climate={climate}
+          setClimate={setClimate}
+          selected={selected}
+          onSelect={setSelected}
+          view={view}
+          setView={setView}
+          showThreshold={showThreshold}
+          setShowThreshold={setShowThreshold}
+          autoRotate={autoRotate}
+          setAutoRotate={setAutoRotate}
+          onClose={() => setExploring(false)}
+        />
+      )}
     </>
   )
 }

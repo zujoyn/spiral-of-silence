@@ -11,7 +11,7 @@ export type Stance = 'A' | 'B'
 export interface Person {
   id: number
   stance: Stance
-  /** 他能承受并愿意开口所需的「本方占比」，0.44 ~ 0.66 */
+  /** 他能承受并愿意开口所需的「本方占比」，0.38 ~ 0.56 */
   threshold: number
   /** 中坚分子：任何气候下都不闭嘴 */
   hardCore: boolean
@@ -44,7 +44,7 @@ export const ROSTER: Person[] = (() => {
     out.push({
       id: i,
       stance,
-      threshold: 0.44 + rnd() * 0.22,
+      threshold: 0.38 + rnd() * 0.18,
       hardCore,
       angle: (i / n) * Math.PI * 2 - Math.PI / 2,
       radiusJitter: (rnd() - 0.5) * 0.55,
@@ -66,7 +66,7 @@ export function voiceStrength(p: Person, climate: number): number {
   const m = perceivedShare(p, climate)
   const over = m - p.threshold
   if (over <= 0) return 0
-  return Math.min(1, over / 0.16)
+  return Math.min(1, over / 0.13)
 }
 
 /** 给一句话解释 */
