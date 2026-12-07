@@ -522,7 +522,7 @@ export default function Stage({
         const dot = svg.querySelector<SVGCircleElement>('#sel-dot')
         const id = selectedRef.current
         if (line && dot) {
-          if (id === null || chapter !== 1) {
+          if (id === null || chapter !== 1 || exploringNow) {
             line.setAttribute('opacity', '0')
             dot.setAttribute('opacity', '0')
           } else {
@@ -538,8 +538,11 @@ export default function Stage({
               if (card) {
                 const cr = card.getBoundingClientRect()
                 const hr = host.getBoundingClientRect()
-                endX = cr.left - hr.left - 8
-                endY = cr.top + 26 - hr.top
+                // 卡被隐藏时 rect 全是 0，会让线飞到左上角
+                if (cr.width > 0) {
+                  endX = cr.left - hr.left - 8
+                  endY = cr.top + 26 - hr.top
+                }
               }
               line.setAttribute('x1', String(x))
               line.setAttribute('y1', String(y))

@@ -1,6 +1,7 @@
 node_modules
 dist
 .shots
+.shots2
 *.local
 .DS_Store
 test-*.png
