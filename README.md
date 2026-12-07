@@ -2,6 +2,8 @@
 
 融合新闻学 · 作业 3 · Vibe coding 一个传播学知识讲解的可交互页面
 
+**线上地址：https://zujoyn.github.io/spiral-of-silence/**
+
 ---
 
 ## 一句话说明
@@ -114,3 +116,14 @@ public/video/spiral.mp4         41 秒短片（Hyperframes 生成）
 页面是一个**教学模型**，不是对真实舆论的仿真。它只保留了一条因果链，
 把媒体曝光、群体关系、议题卷入度等变量都拿掉了。真实世界要复杂得多——
 但这一条因果链，值得亲手拖一遍。
+
+---
+
+## 改动后如何更新线上
+
+```bash
+npm run build
+cd dist && git add -A && git commit -m "update" && git push -f origin gh-pages
+```
+
+源码在 `main` 分支，线上产物在 `gh-pages` 分支。
