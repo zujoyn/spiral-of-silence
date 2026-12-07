@@ -189,10 +189,14 @@ b { font-weight: 600; }
   inset: 0;
 }
 
+/* .layers 是 pointer-events: none（为了让滚动和 3D 拖拽穿透过来），
+   子元素默认继承 none，因此每一个可操作的元素都得显式放行 —— 包括 video。 */
 .panel a,
 .panel button,
 .panel input,
-.panel select { pointer-events: auto; }
+.panel select,
+.panel video,
+.panel .film-fallback { pointer-events: auto; }
 
 .copy {
   position: absolute;
@@ -749,7 +753,11 @@ input[type='range']::-moz-range-thumb {
 
 /* ───────────── 05 短片 ───────────── */
 
-.film-panel .copy.left { top: 20%; width: 28%; }
+.film-panel .copy.left { top: 19%; width: 29%; }
+
+/* 这一章左栏只有 400px 出头，沿用全局 4.4vw 会把「螺旋。」挤成孤字，
+   单独降一档，保证「四十一秒，／看完一圈螺旋。」正好两行 */
+.film-panel h2 { font-size: clamp(29px, 3vw, 46px); }
 
 .film-frame {
   position: absolute;
