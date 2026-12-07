@@ -126,9 +126,8 @@ export default function StageSection() {
                   <span className="val">{vb.toFixed(2)}</span>
                 </div>
               </div>
-              <p className="note" style={{ marginTop: 12 }}>
-                条形是「这一方平均有多少人在公开说话」。注意：两边的<b>实际人数</b>始终是 10 比 10。
-                变的是他们敢不敢把话说出来。
+              <p className="note" style={{ marginTop: 8 }}>
+                条形 = 这一方平均有多少人在公开说话。两边的<b>实际人数</b>始终是 10 : 10。
               </p>
             </div>
 
@@ -207,10 +206,10 @@ export default function StageSection() {
                 <span className="sw" style={{ background: '#b8ae9d' }} />
                 灰色 = 已经沉默的人
               </div>
-              <p className="note">
-                三个人是「中坚分子」：无论气候多不利，他们都照说不误。诺依曼自己承认，
-                螺旋在他们身上推不动。
-              </p>
+              <div>
+                <span className="sw" style={{ background: 'var(--gold)' }} />
+                始终不灰的，是「中坚分子」
+              </div>
             </div>
           </aside>
 
